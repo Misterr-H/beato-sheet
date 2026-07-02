@@ -1,36 +1,52 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sheet Manager
 
-## Getting Started
+Next.js (App Router) + TypeScript app that manages members from a Google Sheet via
+an Apps Script Web App. It shows client metadata, a color-coded **Diet** dot driven by
+each member's next follow-up date, and a **"Mark follow-up done & schedule next"** action.
 
-First, run the development server:
+The Apps Script URL and token are **never** exposed to the browser — every call is
+proxied through Next.js Route Handlers, so the secret stays server-side and CORS is avoided.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Setup
+
+`.env.local` (already created, git-ignored):
+
+```
+GAS_WEB_APP_URL=https://script.google.com/macros/s/.../exec
+GAS_API_TOKEN=
+GAS_DEFAULT_SHEET=Shiwangi Mehta
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+```bash
+npm run dev     # http://localhost:3000 (falls back to :3002 if 3000 is busy)
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## How it works
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Layer | File | Notes |
+| --- | --- | --- |
+| Server client | `lib/gas.ts` | `gasGet` / `gasPost`; `redirect:"follow"` for the 302 to `script.googleusercontent.com`; POSTs sent as `text/plain` to skip the CORS preflight. |
+| Proxy routes | `app/api/meta`, `app/api/rows`, `app/api/rows/[row]`, `app/api/followup/[row]` | All accept optional `?sheet=`, defaulting to `GAS_DEFAULT_SHEET`. |
+| Follow-up color | `lib/followupStatus.ts` | Date-only comparison in the sheet timezone. `>=1d` green · `today` yellow · `-1d` red · `< -1d` black · none gray. |
+| Diet dot | `components/DietDot.tsx` | Solid circle + tooltip ("Follow-up in 3 days", "Overdue by 1 day", …). |
+| Table UI | `app/page.tsx` | Sticky header + sticky Diet/Name columns, search, sheet switcher, filter chips, urgency sort, legend. |
+| Action modal | `components/FollowupModal.tsx` | Days-from-today input synced with a date picker; posts `nextDate`, then re-fetches rows. |
 
-## Learn More
+### Backend contract (auto-detected)
 
-To learn more about Next.js, take a look at the following resources:
+- `meta` → `{ ok, data: { sheetName, sheets, headers, timezone, followupColumn, lastDoneColumn, defaultGapDays } }`
+- `list` → `{ ok, data: { headers, rows: [{ _row, ...columns }] } }`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The client normalises these shapes defensively, and reads the follow-up column name from
+`meta.followupColumn` (currently *"Next Followup Date"*) rather than hard-coding it, so it
+stays universal across sheets.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Notes
 
-## Deploy on Vercel
+- Colors recompute on mount, on tab focus (`visibilitychange`), and at local midnight, so a
+  member that becomes due flips green → yellow without a manual refresh.
+- The **Mark done** and **Delete** actions mutate the live Google Sheet.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Built on
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Next.js 16 · React 19 · Tailwind CSS v4.
