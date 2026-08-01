@@ -2,18 +2,9 @@
 // All comparisons are date-only in the sheet timezone, so the color only changes
 // when the *calendar day* changes — not on an hourly boundary.
 
-export type DietColor = "green" | "yellow" | "red" | "black" | "none";
+import { parseToYMD, todayYMD, daysBetweenYMD } from "./date";
 
-/** Midnight (UTC ms) of the calendar day that `d` falls on, in timezone `tz`. */
-export function startOfDayMs(d: Date, tz?: string): number {
-  const s = new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(d);
-  return new Date(s + "T00:00:00Z").getTime();
-}
+export type DietColor = "green" | "yellow" | "red" | "black" | "none";
 
 /** Whole days between today and the follow-up date (negative = overdue). null if no/invalid date. */
 export function diffInDays(
@@ -21,10 +12,11 @@ export function diffInDays(
   tz?: string,
   now: Date = new Date(),
 ): number | null {
-  if (!nextFollowup) return null;
-  const f = new Date(nextFollowup);
-  if (isNaN(f.getTime())) return null;
-  return Math.round((startOfDayMs(f, tz) - startOfDayMs(now, tz)) / 86_400_000);
+  if (nextFollowup == null || nextFollowup === "") return null;
+  const f = parseToYMD(nextFollowup, tz);
+  if (!f) return null;
+  const today = todayYMD(tz, now);
+  return daysBetweenYMD(today, f);
 }
 
 export function getDietColor(

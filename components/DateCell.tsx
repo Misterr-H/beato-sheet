@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fmtDate } from "@/lib/date";
+import { fmtDate, isYMD } from "@/lib/date";
 
 type Notify = (type: "success" | "error" | "info", msg: string) => void;
 
@@ -23,7 +23,9 @@ type Props = {
 /** Inline date picker for a table cell. Tapping opens the native date picker;
  *  the choice is validated against min/max, then persisted via onSave. */
 export function DateCell({ value, tz, min, max, disabled, label, onSave, notify }: Props) {
-  const ymd = fmtDate(value, tz); // "" when blank/invalid, else YYYY-MM-DD
+  // Only pass real YYYY-MM-DD into <input type="date"> — free-text / bad cells → "".
+  const raw = fmtDate(value, tz);
+  const ymd = isYMD(raw) ? raw : "";
   const [local, setLocal] = useState(ymd);
   const [saving, setSaving] = useState(false);
 

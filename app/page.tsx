@@ -200,7 +200,9 @@ export default function Page() {
   const prevFollowupKey = useMemo(
     () =>
       meta.lastDoneColumn ||
-      headers.find((h) => /last\s*done/i.test(h)) ||
+      // Prefer follow-up "last done", not doctor-consult "last done".
+      headers.find((h) => /followup.*last\s*done/i.test(h)) ||
+      headers.find((h) => /last\s*done/i.test(h) && !/(doctor|doc|consult)/i.test(h)) ||
       headers.find((h) => /prev.*follow/i.test(h)) ||
       "Followup Last Done",
     [meta.lastDoneColumn, headers],
