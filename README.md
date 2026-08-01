@@ -28,6 +28,11 @@ GAS_DEFAULT_SHEET=Shiwangi Mehta
 npm run dev     # http://localhost:3000 (falls back to :3002 if 3000 is busy)
 ```
 
+| Path | Default tab |
+| --- | --- |
+| `/` | `GAS_DEFAULT_SHEET` (usually **Shiwangi Mehta**) |
+| `/smita` | **Smita Shah** |
+
 ## How it works
 
 | Layer | File | Notes |
